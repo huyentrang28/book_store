@@ -2,6 +2,7 @@ import express from "express";
 import User from "../models/User.js";
 import Book from "../models/Book.js";
 import Comment from "../models/Comment.js";
+import Notification from "../models/Notification.js";
 import cloudinary from "../lib/cloudinary.js";
 import protectRoute from "../middleware/auth.middleware.js";
 
@@ -185,6 +186,11 @@ router.post("/:userId/follow", protectRoute, async (req, res) => {
       currentUser.following = currentUser.following.filter(
         (followingId) => followingId.toString() !== userId
       );
+      await Notification.deleteOne({
+        sender: currentUserId,
+        recipient: userToFollow._id,
+        type: "follow",
+      });
     } else {
       if (!userToFollow.followers.includes(currentUserId)) {
         userToFollow.followers.push(currentUserId);
@@ -192,6 +198,12 @@ router.post("/:userId/follow", protectRoute, async (req, res) => {
       if (!currentUser.following.includes(userId)) {
         currentUser.following.push(userId);
       }
+      await Notification.create({
+        sender: currentUserId,
+        recipient: userToFollow._id,
+        type: "follow",
+        targetId: currentUserId,
+      });
     }
 
     await userToFollow.save();

@@ -7,6 +7,7 @@ import { Platform } from "react-native";
 import { View, ActivityIndicator } from "react-native";
 
 import { useAuthStore } from "../store/authStore";
+import { useNotificationStore } from "../store/notificationStore";
 import { useEffect, useState } from "react";
 
 SplashScreen.preventAutoHideAsync();
@@ -40,6 +41,12 @@ export default function RootLayout() {
   useEffect(() => {
     checkAuth();
   }, []);
+
+  useEffect(() => {
+    if (token) {
+      useNotificationStore.getState().fetchUnreadCount(token);
+    }
+  }, [token]);
 
   // handle navigation based on the auth state
   useEffect(() => {

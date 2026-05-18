@@ -3,6 +3,7 @@ import cloudinary from "../lib/cloudinary.js";
 import Book from "../models/Book.js";
 import Comment from "../models/Comment.js";
 import User from "../models/User.js";
+import Notification from "../models/Notification.js";
 import protectRoute from "../middleware/auth.middleware.js";
 
 const router = express.Router();
@@ -285,8 +286,22 @@ router.post("/:id/like", protectRoute, async (req, res) => {
       book.likes = book.likes.filter(
         (likeId) => likeId.toString() !== userId.toString()
       );
+      await Notification.deleteOne({
+        sender: userId,
+        recipient: book.user,
+        type: "like",
+        targetId: book._id,
+      });
     } else {
       book.likes.push(userId);
+      if (book.user.toString() !== userId.toString()) {
+        await Notification.create({
+          sender: userId,
+          recipient: book.user,
+          type: "like",
+          targetId: book._id,
+        });
+      }
     }
 
     await book.save();
@@ -351,6 +366,15 @@ router.post("/:id/comments", protectRoute, async (req, res) => {
 
     await comment.save();
     await comment.populate("user", "username profileImage");
+
+    if (book.user.toString() !== userId.toString()) {
+      await Notification.create({
+        sender: userId,
+        recipient: book.user,
+        type: "comment",
+        targetId: book._id,
+      });
+    }
 
     res.status(201).json(comment);
   } catch (error) {

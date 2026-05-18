@@ -6,7 +6,7 @@ const job = new cron.CronJob("*/14 * * * *", function () {
   const http = require("http");
   
   const options = {
-    hostname: "0.0.0.0",
+    hostname: "127.0.0.1",
     port: process.env.PORT || 5001,
     path: "/api/health",
     method: "GET",

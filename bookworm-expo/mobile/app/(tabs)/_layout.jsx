@@ -1,10 +1,11 @@
 import { Tabs } from "expo-router";
+import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import COLORS from "../../constants/colors";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNotificationStore } from "../../store/notificationStore";
 
 export default function TabLayout() {
-  const insets = useSafeAreaInsets();
+  const unreadCount = useNotificationStore((s) => s.unreadCount);
 
   return (
     <Tabs
@@ -20,9 +21,6 @@ export default function TabLayout() {
           backgroundColor: COLORS.cardBackground,
           borderTopWidth: 1,
           borderTopColor: COLORS.border,
-          paddingTop: 5,
-          paddingBottom: insets.bottom,
-          height: 60 + insets.bottom,
         },
       }}
     >
@@ -36,11 +34,42 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="notifications"
+        options={{
+          title: "Notifications",
+          tabBarIcon: ({ color, size }) => (
+            <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="notifications-outline" size={size} color={color} />
+              {unreadCount > 0 && (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: -2,
+                    right: -2,
+                    backgroundColor: "#e74c3c",
+                    borderRadius: 9,
+                    minWidth: 18,
+                    height: 18,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    paddingHorizontal: 3,
+                  }}
+                >
+                  <Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </Text>
+                </View>
+              )}
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="create"
         options={{
           title: "Create",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="add-circle-outline" size={size} color={color} />
+            <Ionicons name="add-circle" size={size} color={color} />
           ),
         }}
       />

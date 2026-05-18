@@ -55,17 +55,37 @@ router.get("/", protectRoute, async (req, res) => {
       .sort({ createdAt: -1 })
       .populate("user", "username profileImage");
 
-    const storiesWithSeen = stories.map((story) => {
-      const storyObj = story.toObject();
+    // Group by user — IG/FB style: all segments under one user header
+    const grouped = {};
+    stories.forEach((story) => {
+      const uid = story.user._id.toString();
+      if (!grouped[uid]) {
+        grouped[uid] = {
+          user: story.user,
+          stories: [],
+        };
+      }
       const isSeen = story.viewedBy.some(
-        (v) => v._id?.toString() === req.user._id.toString() ||
-               v.toString() === req.user._id.toString()
+        (v) =>
+          v._id?.toString() === req.user._id.toString() ||
+          v.toString() === req.user._id.toString()
       );
-      storyObj.isSeen = isSeen;
-      return storyObj;
+      grouped[uid].stories.push({ ...story.toObject(), isSeen });
     });
 
-    res.json(storiesWithSeen);
+    const storyGroups = Object.values(grouped);
+    // Sort groups: own story first, then by most recent segment
+    storyGroups.sort((a, b) => {
+      const aIsOwn = a.user._id.toString() === req.user._id.toString();
+      const bIsOwn = b.user._id.toString() === req.user._id.toString();
+      if (aIsOwn && !bIsOwn) return -1;
+      if (!aIsOwn && bIsOwn) return 1;
+      const aLatest = a.stories[0]?.createdAt || 0;
+      const bLatest = b.stories[0]?.createdAt || 0;
+      return new Date(bLatest) - new Date(aLatest);
+    });
+
+    res.json(storyGroups);
   } catch (error) {
     console.error("Error fetching stories:", error);
     res.status(500).json({ message: "Internal server error" });
@@ -108,7 +128,9 @@ router.get("/me", protectRoute, async (req, res) => {
       return storyObj;
     });
 
-    res.json(storiesWithViewCount);
+    // Group by user (same shape as GET /)
+    const myUser = await User.findById(req.user._id).select("username profileImage");
+    res.json([{ user: myUser, stories: storiesWithViewCount }]);
   } catch (error) {
     console.error("Error fetching my stories:", error);
     res.status(500).json({ message: "Internal server error" });

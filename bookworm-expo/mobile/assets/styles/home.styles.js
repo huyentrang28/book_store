@@ -194,6 +194,121 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     textAlign: "center",
   },
+
+  // ── IG-style post feed ──────────────────────────────────────────
+  postCard: {
+    backgroundColor: COLORS.cardBackground,
+    marginBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.border,
+    paddingBottom: 8,
+  },
+  postHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 12,
+  },
+  postUserInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  postAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginRight: 10,
+  },
+  postUsername: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: COLORS.textPrimary,
+  },
+  postBookTitle: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 1,
+  },
+  postTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  ratingCount: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: COLORS.textPrimary,
+  },
+  postImageContainer: {
+    width: "100%",
+    aspectRatio: 4 / 5,
+    backgroundColor: "#f3f4f6",
+    overflow: "hidden",
+  },
+  postImage: {
+    width: "100%",
+    height: "100%",
+  },
+  postActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 4,
+  },
+  postActionBtn: {
+    padding: 6,
+  },
+  postActionWithCount: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  postActionCount: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.textPrimary,
+    marginTop: 1,
+  },
+  postDate: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+  },
+  postCaption: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    fontSize: 14,
+    color: COLORS.textPrimary,
+    paddingHorizontal: 12,
+    lineHeight: 20,
+    marginBottom: 6,
+  },
+  postCaptionUsername: {
+    fontWeight: "700",
+  },
+  commentInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+    gap: 8,
+  },
+  commentInput: {
+    flex: 1,
+    backgroundColor: "#f0f0f0",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    fontSize: 14,
+    color: COLORS.textPrimary,
+  },
+  commentSendBtn: {
+    padding: 6,
+  },
+
+  // ── Legacy card (fallback) ─────────────────────────────────────
   bookCard: {
     backgroundColor: COLORS.cardBackground,
     borderRadius: 16,
@@ -256,11 +371,6 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 8,
     lineHeight: 26,
-  },
-  ratingContainer: {
-    flexDirection: "row",
-    marginBottom: 10,
-    alignItems: "center",
   },
   caption: {
     fontSize: 15,

@@ -24,9 +24,9 @@ import { formatPublishDate } from "../../lib/utils";
 import COLORS from "../../constants/colors";
 import Loader from "../../components/Loader";
 import CommentSection from "../../components/CommentSection";
+import StoryViewer from "../../components/StoryViewer";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
-import StoryViewer from "../../components/StoryViewer";
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -41,14 +41,15 @@ export default function Home() {
   const [likingBookId, setLikingBookId] = useState(null);
   const [followingUsers, setFollowingUsers] = useState({}); // Track which users are being followed
   const [followingBookId, setFollowingBookId] = useState(null);
-  const [stories, setStories] = useState([]);
   const [storyLoading, setStoryLoading] = useState(false);
   const [storyModalVisible, setStoryModalVisible] = useState(false);
   const [storyCaption, setStoryCaption] = useState("");
   const [storyImageBase64, setStoryImageBase64] = useState(null);
   const [storyImagePreview, setStoryImagePreview] = useState(null);
   const [storyViewerVisible, setStoryViewerVisible] = useState(false);
-  const [storyViewerIndex, setStoryViewerIndex] = useState(0);
+  const [storyViewerGroupIndex, setStoryViewerGroupIndex] = useState(0);
+  const [storyGroups, setStoryGroups] = useState([]);
+  const [showCommentsFor, setShowCommentsFor] = useState(null);
 
   // Lay danh sach bai dang sach voi phan trang - load them khi scroll xuong
   const fetchBooks = async (pageNum = 1, refresh = false) => {
@@ -114,7 +115,7 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to fetch stories");
-      setStories(data);
+      setStoryGroups(Array.isArray(data) ? data : []);
     } catch (error) {
       // silent fail for stories
     }
@@ -193,7 +194,26 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to create story");
 
-      setStories((prev) => [data, ...prev]);
+      // Update storyGroups — prepend new story to own group, or create own group
+      setStoryGroups((prev) => {
+        const uid = currentUser._id.toString();
+        const existingIdx = prev.findIndex(
+          (g) => g.user?._id?.toString() === uid
+        );
+        const newSegment = { ...data, isSeen: true };
+        if (existingIdx >= 0) {
+          const updated = [...prev];
+          updated[existingIdx] = {
+            ...updated[existingIdx],
+            stories: [newSegment, ...updated[existingIdx].stories],
+          };
+          return updated;
+        }
+        return [
+          { user: { _id: currentUser._id, username: currentUser.username, profileImage: currentUser.profileImage }, stories: [newSegment] },
+          ...prev,
+        ];
+      });
       setStoryModalVisible(false);
       resetStoryForm();
     } catch (error) {
@@ -348,136 +368,182 @@ export default function Home() {
     }
   };
 
-  const renderItem = ({ item }) => (
-    <View style={styles.bookCard}>
-      <View style={styles.bookHeader}>
-        <TouchableOpacity
-          style={styles.userInfo}
-          onPress={() => {
-            const userId = item.user._id || item.user.id || item.user;
-            if (userId) {
-              router.push(`/user/${userId}`);
-            }
-          }}
-          activeOpacity={0.7}
-        >
-          <Image source={{ uri: item.user.profileImage }} style={styles.avatar} />
-          <Text style={styles.username}>{item.user.username}</Text>
-        </TouchableOpacity>
-        
-        {currentUser && (item.user._id || item.user.id) !== currentUser._id && (
+  // ── IG-style post renderer (mobile + web) ──────────────────────
+  const renderPostItem = ({ item }) => {
+    const userId = item.user._id || item.user.id || item.user;
+    const isCurrentUser = currentUser && String(userId) === String(currentUser._id);
+
+    return (
+      <View style={styles.postCard}>
+        {/* Header */}
+        <View style={styles.postHeader}>
           <TouchableOpacity
-            style={[
-              styles.followButton,
-              item.isFollowingAuthor && styles.followingButton,
-            ]}
-            onPress={() =>
-              handleFollow(
-                item.user._id || item.user.id,
-                item.user.username,
-                item.isFollowingAuthor || false
-              )
-            }
-            disabled={followingBookId === (item.user._id || item.user.id)}
+            style={styles.postUserInfo}
             activeOpacity={0.7}
+            onPress={() => userId && router.push(`/user/${userId}`)}
           >
-            {followingBookId === (item.user._id || item.user.id) ? (
-              <ActivityIndicator size="small" color={COLORS.white} />
-            ) : (
-              <Text
-                style={[
-                  styles.followButtonText,
-                  item.isFollowingAuthor && styles.followingButtonText,
-                ]}
-              >
-                {item.isFollowingAuthor ? "Following" : "Follow"}
-              </Text>
-            )}
+            <Image source={{ uri: item.user.profileImage }} style={styles.postAvatar} />
+            <View>
+              <Text style={styles.postUsername}>{item.user.username}</Text>
+              <View style={styles.postTitleRow}>
+                <Text style={styles.postBookTitle} numberOfLines={1}>{item.title}</Text>
+                <Ionicons name="star" size={14} color="#f4b400" />
+                <Text style={styles.ratingCount}>{item.rating}</Text>
+              </View>
+            </View>
           </TouchableOpacity>
-        )}
-      </View>
 
-      <View style={styles.bookImageContainer}>
-        <Image
-          source={typeof item.image === "string" ? { uri: item.image } : item.image}
-          style={styles.bookImage}
-          contentFit="contain"
-          transition={200}
-          placeholderContentFit="contain"
-          cachePolicy="memory-disk"
-          priority="high"
-        />
-      </View>
+          {isCurrentUser ? null : (
+            <TouchableOpacity
+              style={[
+                styles.followButton,
+                item.isFollowingAuthor && styles.followingButton,
+              ]}
+              onPress={() =>
+                handleFollow(
+                  userId,
+                  item.user.username,
+                  item.isFollowingAuthor || false
+                )
+              }
+              disabled={followingBookId === userId}
+              activeOpacity={0.7}
+            >
+              {followingBookId === userId ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Text
+                  style={[
+                    styles.followButtonText,
+                    item.isFollowingAuthor && styles.followingButtonText,
+                  ]}
+                >
+                  {item.isFollowingAuthor ? "Following" : "Follow"}
+                </Text>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
 
-      <View style={styles.bookDetails}>
-        <Text style={styles.bookTitle}>{item.title}</Text>
-        <View style={styles.ratingContainer}>{renderRatingStars(item.rating)}</View>
-        <Text style={styles.caption}>{item.caption}</Text>
-        <Text style={styles.date}>Shared on {formatPublishDate(item.createdAt)}</Text>
+        {/* Book image */}
+        <View style={styles.postImageContainer}>
+          <Image
+            source={typeof item.image === "string" ? { uri: item.image } : item.image}
+            style={styles.postImage}
+            contentFit="cover"
+            transition={200}
+            placeholderContentFit="contain"
+            cachePolicy="memory-disk"
+            priority="high"
+          />
+        </View>
 
-        <View style={styles.actionBar}>
+        {/* Actions */}
+        <View style={styles.postActions}>
           <TouchableOpacity
-            style={styles.likeButton}
+            style={styles.postActionBtn}
             onPress={() => handleLike(item._id, item.isLiked)}
             disabled={likingBookId === item._id}
           >
             {likingBookId === item._id ? (
               <ActivityIndicator size="small" color={COLORS.primary} />
             ) : (
-              <Ionicons
-                name={item.isLiked ? "heart" : "heart-outline"}
-                size={22}
-                color={item.isLiked ? "#e91e63" : COLORS.textSecondary}
-              />
+              <View style={styles.postActionWithCount}>
+                <Ionicons
+                  name={item.isLiked ? "heart" : "heart-outline"}
+                  size={26}
+                  color={item.isLiked ? "#e91e63" : COLORS.textPrimary}
+                />
+                {item.likesCount > 0 && (
+                  <Text
+                    style={[
+                      styles.postActionCount,
+                      item.isLiked && { color: "#e91e63" },
+                    ]}
+                  >
+                    {item.likesCount}
+                  </Text>
+                )}
+              </View>
             )}
-            <Text
-              style={[
-                styles.likeCount,
-                item.isLiked && styles.likeCountActive,
-              ]}
-            >
-              {item.likesCount || 0}
-            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.postActionBtn}
+            onPress={() =>
+              setShowCommentsFor(showCommentsFor === item._id ? null : item._id)
+            }
+          >
+            <View style={styles.postActionWithCount}>
+              <Ionicons
+                name={showCommentsFor === item._id ? "chatbubble" : "chatbubble-outline"}
+                size={24}
+                color={showCommentsFor === item._id ? COLORS.primary : COLORS.textPrimary}
+              />
+              {item.commentsCount > 0 && (
+                <Text style={styles.postActionCount}>{item.commentsCount}</Text>
+              )}
+            </View>
           </TouchableOpacity>
         </View>
 
-        <CommentSection bookId={item._id} initialCommentsCount={item.commentsCount || 0} />
-      </View>
-    </View>
-  );
+        {/* Comment section */}
+        {showCommentsFor === item._id && (
+          <CommentSection
+            bookId={item._id}
+            initialCommentsCount={item.commentsCount || 0}
+          />
+        )}
 
-  const renderStoryItem = ({ item, index }) => (
-    <TouchableOpacity
-      key={item._id || `story-${index}`}
-      activeOpacity={0.8}
-      onPress={() => {
-        setStoryViewerIndex(index);
-        setStoryViewerVisible(true);
-      }}
-    >
-      <View
-        style={[
-          styles.storyRing,
-          item.isSeen ? styles.storyRingSeen : styles.storyRingUnseen,
-        ]}
-      >
-        <View style={styles.storyItem}>
-          <Image
-            source={{ uri: item.user?.profileImage }}
-            style={styles.storyAvatar}
-          />
-          <Image
-            source={{ uri: item.image }}
-            style={styles.storyImage}
-            contentFit="cover"
-          />
-        </View>
+        {/* Caption */}
+        {item.caption ? (
+          <View style={styles.postCaption}>
+            <Text style={styles.postCaptionUsername}>{item.user.username} </Text>
+            <Text style={styles.postCaption}>{item.caption}</Text>
+          </View>
+        ) : null}
+
+        {/* Date */}
+        <Text style={styles.postDate}>{formatPublishDate(item.createdAt)}</Text>
       </View>
-      <Text numberOfLines={1} style={styles.storyUsername}>
-        {item.user?.username || "User"}
-      </Text>
-    </TouchableOpacity>
-  );
+    );
+  };
+
+  const renderStoryItem = ({ item, index }) => {
+    const firstStory = item.stories[0];
+    const isOwn = currentUser && item.user?._id?.toString() === currentUser._id?.toString();
+    return (
+      <TouchableOpacity
+        key={item.user?._id || `group-${index}`}
+        activeOpacity={0.8}
+        onPress={() => {
+          setStoryViewerGroupIndex(index);
+          setStoryViewerVisible(true);
+        }}
+      >
+        <View
+          style={[
+            styles.storyRing,
+            firstStory?.isSeen ? styles.storyRingSeen : styles.storyRingUnseen,
+          ]}
+        >
+          <View style={styles.storyItem}>
+            <Image
+              source={{ uri: item.user?.profileImage }}
+              style={styles.storyAvatar}
+            />
+            <Image
+              source={{ uri: firstStory?.image }}
+              style={styles.storyImage}
+              contentFit="cover"
+            />
+          </View>
+        </View>
+        <Text numberOfLines={1} style={styles.storyUsername}>
+          {isOwn ? "Your story" : item.user?.username || "User"}
+        </Text>
+      </TouchableOpacity>
+    );
+  };
 
   const renderStoriesSection = () => (
     <View style={styles.storiesSection}>
@@ -493,26 +559,10 @@ export default function Home() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.storiesList}
       >
-        {stories.map((item, index) => renderStoryItem({ item, index }))}
+        {storyGroups.map((item, index) => renderStoryItem({ item, index }))}
       </ScrollView>
     </View>
   );
-
-  const renderRatingStars = (rating) => {
-    const stars = [];
-    for (let i = 1; i <= 5; i++) {
-      stars.push(
-        <Ionicons
-          key={i}
-          name={i <= rating ? "star" : "star-outline"}
-          size={16}
-          color={i <= rating ? "#f4b400" : COLORS.textSecondary}
-          style={{ marginRight: 2 }}
-        />
-      );
-    }
-    return stars;
-  };
 
   if (loading) return <Loader />;
 
@@ -556,7 +606,7 @@ export default function Home() {
 
       <FlatList
         data={books}
-        renderItem={renderItem}
+        renderItem={renderPostItem}
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
@@ -593,13 +643,12 @@ export default function Home() {
         }
       />
       <StoryViewer
-        stories={stories}
-        initialIndex={storyViewerIndex}
+        key={`${storyViewerVisible}-${storyGroups.map((g) => g.user?._id).join("-")}`}
+        storyGroups={storyGroups}
+        initialGroupIndex={storyViewerGroupIndex}
         visible={storyViewerVisible}
         onClose={() => setStoryViewerVisible(false)}
-        onStoryDeleted={(deletedId) =>
-          setStories((prev) => prev.filter((s) => s._id !== deletedId))
-        }
+        onStoriesUpdated={fetchStories}
       />
     </View>
   );
