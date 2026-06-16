@@ -449,6 +449,61 @@ const styles = StyleSheet.create({
   followingButtonText: {
     color: COLORS.textPrimary,
   },
+  postHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  moreButton: {
+    padding: 6,
+  },
+  moreMenu: {
+    backgroundColor: COLORS.cardBackground,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.border,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+  },
+  moreMenuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+  },
+  moreMenuText: {
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  reportSubtitle: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    marginBottom: 16,
+    textAlign: "center",
+  },
+  reportReasonsList: {
+    maxHeight: 300,
+    marginBottom: 16,
+  },
+  reportReasonItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.border,
+  },
+  reportReasonSelected: {
+    backgroundColor: "#f0f8ff",
+  },
+  reportReasonText: {
+    fontSize: 15,
+    color: COLORS.textPrimary,
+  },
+  reportReasonTextSelected: {
+    color: COLORS.primary,
+    fontWeight: "600",
+  },
 });
 
 export default styles;

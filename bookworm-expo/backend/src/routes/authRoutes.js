@@ -57,6 +57,7 @@ router.post("/register", async (req, res) => {
         email: user.email,
         profileImage: user.profileImage,
         createdAt: user.createdAt,
+        isAdmin: user.isAdmin,
       },
     });
   } catch (error) {
@@ -88,6 +89,7 @@ router.post("/login", async (req, res) => {
         email: user.email,
         profileImage: user.profileImage,
         createdAt: user.createdAt,
+        isAdmin: user.isAdmin,
       },
     });
   } catch (error) {

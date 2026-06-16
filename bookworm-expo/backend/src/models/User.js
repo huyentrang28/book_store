@@ -39,6 +39,14 @@ const userSchema = new mongoose.Schema(
       default: "",
       maxlength: 200,
     },
+    isAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    isBanned: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );

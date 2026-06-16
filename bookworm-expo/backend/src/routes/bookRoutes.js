@@ -148,6 +148,38 @@ router.get("/user", protectRoute, async (req, res) => {
   }
 });
 
+// Lay chi tiet mot bai dang sach
+router.get("/:id", protectRoute, async (req, res) => {
+  try {
+    const book = await Book.findById(req.params.id)
+      .populate("user", "username profileImage")
+      .populate("likes", "username profileImage");
+
+    if (!book) {
+      return res.status(404).json({ message: "Book not found" });
+    }
+
+    const bookObj = book.toObject();
+    bookObj.likesCount = book.likes ? book.likes.length : 0;
+    bookObj.isLiked = book.likes
+      ? book.likes.some(
+          (like) =>
+            like._id?.toString() === req.user._id.toString() ||
+            like.toString() === req.user._id.toString()
+        )
+      : false;
+
+    const Comment = (await import("../models/Comment.js")).default;
+    const commentsCount = await Comment.countDocuments({ book: book._id });
+    bookObj.commentsCount = commentsCount;
+
+    res.json(bookObj);
+  } catch (error) {
+    console.error("Error fetching book:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 // Xoa bai dang sach - xoa ca anh tren Cloudinary
 router.delete("/:id", protectRoute, async (req, res) => {
   try {
@@ -300,6 +332,7 @@ router.post("/:id/like", protectRoute, async (req, res) => {
           recipient: book.user,
           type: "like",
           targetId: book._id,
+          targetType: "book",
         });
       }
     }
@@ -373,6 +406,7 @@ router.post("/:id/comments", protectRoute, async (req, res) => {
         recipient: book.user,
         type: "comment",
         targetId: book._id,
+        targetType: "book",
       });
     }
 

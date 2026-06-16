@@ -19,4 +19,17 @@ const protectRoute = async (req, res, next) => {
   }
 };
 
+const adminRoute = async (req, res, next) => {
+  try {
+    if (!req.user.isAdmin) {
+      return res.status(403).json({ message: "Access denied. Admin only." });
+    }
+    next();
+  } catch (error) {
+    console.error("Admin check error:", error.message);
+    res.status(403).json({ message: "Access denied. Admin only." });
+  }
+};
+
+export { protectRoute, adminRoute };
 export default protectRoute;

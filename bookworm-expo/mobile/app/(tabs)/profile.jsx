@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   Platform,
+  StyleSheet,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { API_URL } from "../../constants/api";
@@ -292,6 +293,16 @@ export default function Profile() {
       <ProfileHeader stats={stats} onChangeAvatar={handleChangeAvatar} avatarLoading={avatarLoading} />
       <LogoutButton />
 
+      {user?.isAdmin && (
+        <TouchableOpacity
+          style={adminStyles.adminButton}
+          onPress={() => router.push("/admin")}
+        >
+          <Ionicons name="shield-checkmark" size={20} color="#fff" />
+          <Text style={adminStyles.adminButtonText}>Admin Panel</Text>
+        </TouchableOpacity>
+      )}
+
       <View style={styles.booksHeader}>
         <Text style={styles.booksTitle}>Your Recommendations 📚</Text>
         <Text style={styles.booksCount}>{books.length} books</Text>
@@ -324,3 +335,22 @@ export default function Profile() {
     </View>
   );
 }
+
+const adminStyles = StyleSheet.create({
+  adminButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.primary,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingVertical: 12,
+    borderRadius: 10,
+    gap: 8,
+  },
+  adminButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+});

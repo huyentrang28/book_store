@@ -203,6 +203,7 @@ router.post("/:userId/follow", protectRoute, async (req, res) => {
         recipient: userToFollow._id,
         type: "follow",
         targetId: currentUserId,
+        targetType: "user",
       });
     }
 

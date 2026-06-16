@@ -16,6 +16,26 @@ router.get("/", protectRoute, async (req, res) => {
       .limit(limit)
       .populate("sender", "username profileImage");
 
+    const notificationsWithTarget = await Promise.all(
+      notifications.map(async (notification) => {
+        const obj = notification.toObject();
+        if (notification.targetType === "book" || !notification.targetType) {
+          const Book = (await import("../models/Book.js")).default;
+          const book = await Book.findById(notification.targetId)
+            .select("image title")
+            .lean();
+          obj.book = book;
+        } else if (notification.targetType === "user") {
+          const User = (await import("../models/User.js")).default;
+          const user = await User.findById(notification.targetId)
+            .select("username profileImage")
+            .lean();
+          obj.user = user;
+        }
+        return obj;
+      })
+    );
+
     const total = await Notification.countDocuments({ recipient: req.user._id });
     const unreadCount = await Notification.countDocuments({
       recipient: req.user._id,
@@ -23,7 +43,7 @@ router.get("/", protectRoute, async (req, res) => {
     });
 
     res.json({
-      notifications,
+      notifications: notificationsWithTarget,
       unreadCount,
       currentPage: page,
       totalPages: Math.ceil(total / limit),

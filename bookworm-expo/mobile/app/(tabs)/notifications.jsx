@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   View,
   Text,
@@ -10,7 +10,6 @@ import {
   StyleSheet,
   Pressable,
 } from "react-native";
-import { useRouter } from "expo-router";
 import { API_URL } from "../../constants/api";
 import { useAuthStore } from "../../store/authStore";
 import { useNotificationStore } from "../../store/notificationStore";
@@ -35,6 +34,11 @@ const TYPE_CONFIG = {
     color: "#3498db",
     message: (sender) => `${sender} started following you`,
   },
+  report: {
+    icon: "flag",
+    color: "#e67e22",
+    message: (sender) => `${sender} reported a post`,
+  },
 };
 
 function timeAgo(dateString) {
@@ -53,6 +57,10 @@ function NotificationItem({ item, onPress }) {
   const config = TYPE_CONFIG[item.type] || TYPE_CONFIG.like;
   const username = item.sender?.username || "Someone";
   const message = config.message(username);
+
+  const targetBook = item.book;
+  const isBookNotification = item.type === "like" || item.type === "comment";
+  const isReportNotification = item.type === "report";
 
   return (
     <Pressable
@@ -82,8 +90,21 @@ function NotificationItem({ item, onPress }) {
       <View style={styles.content}>
         <Text style={styles.message}>
           <Text style={styles.username}>{username} </Text>
-          <Text style={styles.messageText}>{message.split(" ")[1] + " " + message.split(" ").slice(2).join(" ")}</Text>
+          <Text style={styles.messageText}>
+            {item.type === "report" ? "reported a post" : message.split(" ")[1] + " " + message.split(" ").slice(2).join(" ")}
+          </Text>
         </Text>
+        {isBookNotification && targetBook && (
+          <View style={styles.bookPreview}>
+            <Image
+              source={{ uri: targetBook.image }}
+              style={styles.bookPreviewImage}
+            />
+            <Text style={styles.bookPreviewTitle} numberOfLines={1}>
+              {targetBook.title}
+            </Text>
+          </View>
+        )}
         <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
       </View>
 
@@ -94,6 +115,7 @@ function NotificationItem({ item, onPress }) {
 
 export default function Notifications() {
   const { token } = useAuthStore();
+  const router = useRouter();
   const { setUnreadCount, markAllRead } = useNotificationStore();  const [notifications, setNotifications] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -168,6 +190,24 @@ export default function Notifications() {
         setUnreadCount(Math.max(0, useNotificationStore.getState().unreadCount - 1));
       } catch {
         // silent fail
+      }
+    }
+
+    // Navigate based on notification type
+    if (item.type === "report") {
+      // Navigate to the reported book for admin review
+      if (item.targetId) {
+        router.push(`/book/${item.targetId}`);
+      }
+    } else if (item.type === "follow" || item.targetType === "user") {
+      const targetUserId = item.targetType === "user" ? item.targetId : item.sender?._id;
+      if (targetUserId) {
+        router.push(`/user/${targetUserId}`);
+      }
+    } else {
+      // like or comment on book
+      if (item.targetId) {
+        router.push(`/book/${item.targetId}`);
       }
     }
   };
@@ -265,6 +305,26 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: COLORS.border,
+  },
+  bookPreview: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 8,
+    padding: 6,
+    backgroundColor: COLORS.background,
+    borderRadius: 8,
+    gap: 8,
+  },
+  bookPreviewImage: {
+    width: 36,
+    height: 36,
+    borderRadius: 4,
+    backgroundColor: COLORS.border,
+  },
+  bookPreviewTitle: {
+    flex: 1,
+    fontSize: 13,
+    color: COLORS.textSecondary,
   },
   iconBadge: {
     position: "absolute",

@@ -50,6 +50,11 @@ export default function Home() {
   const [storyViewerGroupIndex, setStoryViewerGroupIndex] = useState(0);
   const [storyGroups, setStoryGroups] = useState([]);
   const [showCommentsFor, setShowCommentsFor] = useState(null);
+  const [postMenuVisible, setPostMenuVisible] = useState(null);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
+  const [selectedReportPost, setSelectedReportPost] = useState(null);
+  const [reportReason, setReportReason] = useState({ value: "", label: "" });
+  const [reportingPostId, setReportingPostId] = useState(null);
 
   // Lay danh sach bai dang sach voi phan trang - load them khi scroll xuong
   const fetchBooks = async (pageNum = 1, refresh = false) => {
@@ -132,6 +137,89 @@ export default function Home() {
     }
   };
 
+  // Report a post
+  const handleReportPost = async () => {
+    if (!reportReason.value) {
+      if (Platform.OS === "web") {
+        alert("Vui lòng chọn lý do báo cáo");
+      } else {
+        Alert.alert("Thông báo", "Vui lòng chọn lý do báo cáo");
+      }
+      return;
+    }
+    
+    try {
+      setReportingPostId(selectedReportPost._id);
+      const response = await fetch(`${API_URL}/admin/reports`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          targetType: "book",
+          targetId: selectedReportPost._id,
+          reason: REASON_MAP[reportReason.value] || reportReason.value,
+          description: `Báo cáo bài viết của ${selectedReportPost.user?.username || "người dùng"}: ${reportReason.label}`,
+        }),
+      });
+      
+      if (response.ok) {
+        if (Platform.OS === "web") {
+          alert("Đã gửi báo cáo. Cảm ơn bạn!");
+        } else {
+          Alert.alert("Thành công", "Đã gửi báo cáo. Cảm ơn bạn!");
+        }
+      } else {
+        const data = await response.json();
+        if (response.status === 400 && data.message?.includes("already")) {
+          if (Platform.OS === "web") {
+            alert("Bạn đã báo cáo bài viết này rồi.");
+          } else {
+            Alert.alert("Thông báo", "Bạn đã báo cáo bài viết này rồi.");
+          }
+        } else if (Platform.OS === "web") {
+          alert("Lỗi: " + (data.message || "Không thể gửi báo cáo"));
+        } else {
+          Alert.alert("Lỗi", data.message || "Không thể gửi báo cáo");
+        }
+      }
+    } catch (error) {
+      if (Platform.OS === "web") {
+        alert("Lỗi: Không thể kết nối server");
+      } else {
+        Alert.alert("Lỗi", "Không thể kết nối server");
+      }
+    } finally {
+      setReportingPostId(null);
+      setReportModalVisible(false);
+      setSelectedReportPost(null);
+      setReportReason("");
+    }
+  };
+
+  const REASON_MAP = {
+    inappropriate: "inappropriate",
+    spam: "spam",
+    fake: "fake",
+    misinformation: "fake",
+    violence: "inappropriate",
+    harassment: "harassment",
+    copyright: "other",
+    other: "other",
+  };
+
+  const REPORT_REASONS = [
+    { label: "Nội dung không phù hợp", value: "inappropriate" },
+    { label: "Spam hoặc quảng cáo", value: "spam" },
+    { label: "Bắt chước người khác", value: "fake" },
+    { label: "Thông tin sai lệch", value: "misinformation" },
+    { label: "Bạo lực hoặc nguy hiểm", value: "violence" },
+    { label: "Lạm dụng hoặc quấy rối", value: "harassment" },
+    { label: "Vi phạm bản quyền", value: "copyright" },
+    { label: "Khác", value: "other" },
+  ];
+
   const handlePickStoryImage = async () => {
     try {
       if (Platform.OS !== "web") {
@@ -196,7 +284,8 @@ export default function Home() {
 
       // Update storyGroups — prepend new story to own group, or create own group
       setStoryGroups((prev) => {
-        const uid = currentUser._id.toString();
+        const uid = currentUser?._id?.toString();
+        if (!uid) return prev;
         const existingIdx = prev.findIndex(
           (g) => g.user?._id?.toString() === uid
         );
@@ -393,37 +482,64 @@ export default function Home() {
             </View>
           </TouchableOpacity>
 
-          {isCurrentUser ? null : (
+          <View style={styles.postHeaderRight}>
+            {isCurrentUser ? null : (
+              <TouchableOpacity
+                style={[
+                  styles.followButton,
+                  item.isFollowingAuthor && styles.followingButton,
+                ]}
+                onPress={() =>
+                  handleFollow(
+                    userId,
+                    item.user.username,
+                    item.isFollowingAuthor || false
+                  )
+                }
+                disabled={followingBookId === userId}
+                activeOpacity={0.7}
+              >
+                {followingBookId === userId ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <Text
+                    style={[
+                      styles.followButtonText,
+                      item.isFollowingAuthor && styles.followingButtonText,
+                    ]}
+                  >
+                    {item.isFollowingAuthor ? "Following" : "Follow"}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
-              style={[
-                styles.followButton,
-                item.isFollowingAuthor && styles.followingButton,
-              ]}
-              onPress={() =>
-                handleFollow(
-                  userId,
-                  item.user.username,
-                  item.isFollowingAuthor || false
-                )
-              }
-              disabled={followingBookId === userId}
-              activeOpacity={0.7}
+              style={styles.moreButton}
+              onPress={() => setPostMenuVisible(postMenuVisible === item._id ? null : item._id)}
             >
-              {followingBookId === userId ? (
-                <ActivityIndicator size="small" color={COLORS.white} />
-              ) : (
-                <Text
-                  style={[
-                    styles.followButtonText,
-                    item.isFollowingAuthor && styles.followingButtonText,
-                  ]}
-                >
-                  {item.isFollowingAuthor ? "Following" : "Follow"}
-                </Text>
-              )}
+              <Ionicons name="ellipsis-horizontal" size={20} color={COLORS.textPrimary} />
             </TouchableOpacity>
-          )}
+          </View>
         </View>
+
+        {/* More menu */}
+        {postMenuVisible === item._id && (
+          <View style={styles.moreMenu}>
+            {!isCurrentUser && (
+              <TouchableOpacity
+                style={styles.moreMenuItem}
+                onPress={() => {
+                  setSelectedReportPost(item);
+                  setReportModalVisible(true);
+                  setPostMenuVisible(null);
+                }}
+              >
+                <Ionicons name="flag-outline" size={18} color="#e74c3c" />
+                <Text style={[styles.moreMenuText, { color: "#e74c3c" }]}>Báo cáo vi phạm</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
 
         {/* Book image */}
         <View style={styles.postImageContainer}>
@@ -598,6 +714,55 @@ export default function Home() {
               </TouchableOpacity>
               <TouchableOpacity style={styles.storyActionButton} onPress={handleCreateStory} disabled={storyLoading}>
                 {storyLoading ? <ActivityIndicator size="small" color={COLORS.white} /> : <Text style={styles.storyPostText}>Post</Text>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Report Modal */}
+      <Modal visible={reportModalVisible} transparent animationType="fade" onRequestClose={() => setReportModalVisible(false)}>
+        <View style={styles.storyModalBackdrop}>
+          <View style={[styles.storyModalCard, { maxHeight: "70%" }]}>
+            <Text style={styles.storyModalTitle}>Báo cáo vi phạm</Text>
+            <Text style={styles.reportSubtitle}>Chọn lý do báo cáo bài viết này:</Text>
+            <ScrollView style={styles.reportReasonsList}>
+              {REPORT_REASONS.map((reason) => (
+                <TouchableOpacity
+                  key={reason.value}
+                  style={[styles.reportReasonItem, reportReason.value === reason.value && styles.reportReasonSelected]}
+                  onPress={() => setReportReason(reason)}
+                >
+                  <Text style={[styles.reportReasonText, reportReason.value === reason.value && styles.reportReasonTextSelected]}>
+                    {reason.label}
+                  </Text>
+                  {reportReason.value === reason.value && (
+                    <Ionicons name="checkmark-circle" size={22} color={COLORS.primary} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <View style={styles.storyModalActions}>
+              <TouchableOpacity
+                style={[styles.storyActionButton, styles.storyCancelButton]}
+                onPress={() => {
+                  setReportModalVisible(false);
+                  setReportReason("");
+                  setSelectedReportPost(null);
+                }}
+              >
+                <Text style={styles.storyCancelText}>Hủy</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.storyActionButton, !reportReason.value && styles.storyCancelButton]}
+                onPress={handleReportPost}
+                disabled={!reportReason.value || reportingPostId === selectedReportPost?._id}
+              >
+                {reportingPostId === selectedReportPost?._id ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <Text style={styles.storyPostText}>Gửi báo cáo</Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>

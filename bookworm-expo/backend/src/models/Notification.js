@@ -16,11 +16,16 @@ const notificationSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ["like", "comment", "follow"],
+      enum: ["like", "comment", "follow", "report"],
     },
     targetId: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,
+    },
+    targetType: {
+      type: String,
+      enum: ["book", "user"],
+      default: "book",
     },
     read: {
       type: Boolean,

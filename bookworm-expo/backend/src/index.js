@@ -8,6 +8,7 @@ import bookRoutes from "./routes/bookRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import storyRoutes from "./routes/storyRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 
 import { connectDB } from "./lib/db.js";
 
@@ -65,6 +66,7 @@ app.use("/api/books", bookRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/stories", storyRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/admin", adminRoutes);
 
 connectDB().then(() => {
   const server = app.listen(PORT, "0.0.0.0", () => {
