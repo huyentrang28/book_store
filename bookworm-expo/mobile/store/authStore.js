@@ -91,10 +91,18 @@ export const useAuthStore = create((set, get) => ({
   // Kiem tra nguoi dung da dang nhap chua - doc token va user tu AsyncStorage
   checkAuth: async () => {
     try {
-      const token = await AsyncStorage.getItem("token");
+      const rawToken = await AsyncStorage.getItem("token");
       const userJson = await AsyncStorage.getItem("user");
       let user = null;
-      
+      let token = rawToken;
+
+      // Clear stale token — a real JWT has 3 dot-separated segments
+      if (token && token.split(".").length !== 3) {
+        await AsyncStorage.removeItem("token");
+        await AsyncStorage.removeItem("user");
+        token = null;
+      }
+
       try {
         user = userJson ? JSON.parse(userJson) : null;
       } catch (e) {

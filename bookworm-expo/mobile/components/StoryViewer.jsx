@@ -77,7 +77,7 @@ export default function StoryViewer({
   }, [visible, initialGroupIndex]);
 
   const currentGroup = groupsRef.current[groupIndex];
-  const currentSegment = currentGroup?.stories[segmentIndex];
+  const currentSegment = currentGroup?.stories?.[segmentIndex];
   const isOwnStory =
     currentUser && currentGroup?.user?._id?.toString() === currentUser._id?.toString();
   const totalSegments = currentGroup?.stories.length || 0;
@@ -197,7 +197,7 @@ export default function StoryViewer({
   // ── Progress bars — one per segment, grouped by user ───────────
   const renderProgressBars = () => (
     <View style={styles.progressBarsContainer}>
-      {currentGroup.stories.map((_, idx) => (
+      {currentGroup?.stories?.map((_, idx) => (
         <View key={idx} style={styles.progressBarBg}>
           <View
             style={[

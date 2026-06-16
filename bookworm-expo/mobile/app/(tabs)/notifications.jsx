@@ -111,8 +111,8 @@ export default function Notifications() {
           `${API_URL}/notifications?page=${pageNum}&limit=20`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        const data = await res.json();
-        if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.notifications) {
           if (pageNum === 1) {
             setNotifications(data.notifications);
           } else {
